@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#185c42">
+<title>個人事業主への外注費計算</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf3ef;color:#20332b;font-family:system-ui,sans-serif;font-size:15px}
+main{max-width:680px;margin:auto;padding:12px}
+header,section,details{border-radius:12px;padding:12px;margin-bottom:10px;background:#fff}
+header{background:#185c42;color:white;padding:18px}
+h1{font-size:25px;line-height:1.3;margin:0 0 5px}
+h2{font-size:17px;margin:0 0 8px}
+p{margin:4px 0}
+button,input{font:inherit}
+button{cursor:pointer;border:1px solid #d2ddd6;background:white;color:#234437;padding:10px;border-radius:8px;font-weight:700}
+input[type=number]{width:116px;min-width:0;border:1px solid #cad6ce;border-radius:7px;padding:7px;font-size:16px;text-align:right;background:white;color:#20332b}
+input[type=range]{width:100%;accent-color:#185c42;height:26px;margin:4px 0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.row>label{flex:1}
+.tabs,.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tabs{margin-bottom:10px}
+.active{background:#185c42;color:white;border-color:#185c42}
+.big{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.medium{font-size:20px;font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.green{color:#185c42}
+.orange{color:#99531e}
+.red{color:#c62828}
+.muted{color:#68786e;font-size:12px}
+.result{background:#e5f2ea;color:#185c42;padding:12px;border-radius:10px;margin-top:8px}
+.negative{background:#fde9e7;color:#c62828}
+.tax{color:#c62828;margin:10px 0 2px;font-weight:700}
+.orangebox{background:#fff2e3;border-radius:10px;padding:12px;color:#99531e;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:13px;table-layout:auto}
+td,th{padding:7px 3px;border-bottom:1px solid #e4e9e5;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td:first-child,th:first-child{text-align:left;white-space:normal}
+th{font-weight:500;color:#69776f}
+summary{cursor:pointer;font-weight:750;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"＋";color:#185c42}
+details[open] summary:after{content:"−"}
+.exp{display:flex;align-items:center;gap:7px;margin:8px 0}
+.exp label{flex:1}
+.exp small{width:40px;color:#68786e}
+.exp input{flex:none}
+.calendar{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}
+.month{border-radius:7px;overflow:hidden;background:#e5f2ea;text-align:center;color:#185c42}
+.month b{display:block;background:#286d4c;color:white;padding:4px}
+.month strong{display:block;font-size:21px;padding-top:4px}
+.month small{display:block;padding-bottom:5px}
+.month.off{background:#fff0db;color:#99531e}
+.month.off b{background:#bb762b}
+hr{border:0;border-top:1px solid #dce5de;margin:10px 0}
+.buttons{display:flex;gap:6px;flex-wrap:wrap}
+.buttons button{flex:1;padding:9px 6px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.line{background:#06a94d;color:white;border:0}
+.save{background:#185c42;color:white;border:0}
+[hidden]{display:none!important}
+.note{font-size:12px;color:#627269;line-height:1.6}
+button:disabled{opacity:.5}
+.compact{border:1px solid #ccd9d0;border-radius:8px;padding:8px;margin:8px 0;background:#fff}
+.compact summary{font-size:13px;gap:6px}
+.compact summary span{flex:1}
+.compact summary small{font-size:13px;color:#185c42;white-space:nowrap}
+.compact .exp{margin:7px 0}
+.projectExpense .exp{margin:0}
+@media(max-width:360px){
+main{padding:8px}
+section,details{padding:10px}
+table{font-size:12px}
+td,th{padding:6px 2px}
+.medium{font-size:18px}
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<header>
+<h1>個人事業主への<br>外注費計算</h1>
+売上・支払い・利益シミュレーション
+</header>
+
+<div class="tabs">
+<button id="tabDay" class="active" onclick="switchMode('day')">日当で計算</button>
+<button id="tabPct" onclick="switchMode('pct')">請負金額で<br>パーセンテージを計算</button>
+</div>
+
+<div id="dayPanel">
+<section>
+
+<div id="dailyControls"></div>
+
+<div id="companyResult" class="result">
+<p>会社に残るお金／1日あたり</p>
+<div class="big" id="dayProfit"></div>
+<p id="margin"></p>
+<hr>
+<div class="two">
+<div>
+<small>通常月の利益</small>
+<div class="medium" id="monthProfit"></div>
+</div>
+<div>
+<small>年間利益</small>
+<div class="medium" id="yearProfit"></div>
+</div>
+</div>
+</div>
+
+<div class="tax">
+消費税準備金（10%）
+<div class="row">
+<small id="taxDay"></small>
+<strong class="medium" id="taxMonth"></strong>
+</div>
+<div style="text-align:right" id="taxYear"></div>
+</div>
+
+<details class="compact">
+<summary>
+<span>会社負担経費の設定</span>
+<small id="coTotal"></small>
+</summary>
+<div id="coExpenses"></div>
+<hr>
+<div id="coAnnual"></div>
+</details>
+
+<hr>
+
+<h2>会社側の収支</h2>
+
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>通常月</th>
+<th>年間</th>
+</tr>
+</thead>
+<tbody id="companyTable"></tbody>
+</table>
+
+<div class="orangebox">
+<h2>個人事業主の売上</h2>
+<div class="two">
+<div>
+<small>通常月</small>
+<div class="medium" id="personalMonth"></div>
+</div>
+<div>
+<small>年間売上</small>
+<div class="medium" id="personalYear"></div>
+</div>
+</div>
+</div>
+
+<table>
+<thead>
+<tr>
+<th>個人の支出</th>
+<th>月平均</th>
+<th>年間概算</th>
+</tr>
+</thead>
+<tbody id="personalTable"></tbody>
+</table>
+
+<div id="personalResult" class="result">
+<small>個人に残るお金（経費・3税差引後）</small>
+<div class="big" id="netMonth"></div>
+<p id="netYear"></p>
+</div>
+
+<details class="compact">
+<summary>
+<span>個人負担経費の設定</span>
+<small id="peTotal"></small>
+</summary>
+<div id="peExpenses"></div>
+<hr>
+<div id="peAnnual"></div>
+</details>
+
+</section>
+
+<details>
+<summary>
+<span>年間出勤カレンダー<br>
+<small id="calendarTotal" class="muted"></small>
+</span>
+</summary>
+
+<div class="calendar" id="calendar"></div>
+<div id="calendarControls"></div>
+
+</details>
+</div>
+
+<div id="pctPanel" hidden>
+<section>
+
+<div id="projectControls"></div>
+<div class="buttons" id="presets"></div>
+<hr>
+
+<div class="orangebox">
+<small>個人事業主への支払い</small>
+<div class="big" id="projectPay"></div>
+</div>
+
+<div class="result" id="projectResult">
+会社に残るお金
+<div class="big" id="projectProfit"></div>
+</div>
+
+<div class="row tax">
+消費税準備金（10%）
+<span id="projectTax"></span>
+</div>
+
+<div class="compact projectExpense">
+<div class="exp">
+<label for="projectExpense">会社負担経費</label>
+<input id="projectExpense" type="number" min="0" inputmode="numeric" placeholder="0" oninput="expenseInput(this)">
+<small>円</small>
+</div>
+</div>
+
+<p class="row">
+会社差引額
+<strong id="projectDeduct"></strong>
+</p>
+
+<hr>
+
+<h2>目標利益率から逆算</h2>
+<div id="targetControl"></div>
+
+<p class="row">
+必要な差引率
+<strong id="required"></strong>
+</p>
+
+<button id="applyPct" style="width:100%" onclick="applyPercent()">この割合を適用</button>
+
+</section>
+</div>
+
+<div class="actions">
+<button class="line" onclick="shareLine()">LINE共有</button>
+<button class="save" onclick="saveCSV()">保存（CSV）</button>
+</div>
+
+<div class="actions">
+<button onclick="copyReport()">結果をコピー</button>
+<button onclick="resetAll()">初期設定に戻す</button>
+</div>
+
+<p id="status" class="muted" aria-live="polite"></p>
+
+<details>
+<summary>計算条件・注意事項</summary>
+<p class="note">
+消費税準備金は売上の10%を確保するモデル上の設定です。実際の消費税納税額ではありません。会社の法人税等は含みません。個人の税額は2026年分、東京都の建設請負業を想定した概算です。扶養・青色申告特別控除・社会保険料控除等は未反映。国民健康保険、国民年金、個人の消費税は残額から差し引いていません。経費は事業使用分のみ入力し、会社と個人で二重計上しないでください。個人の住民税は翌年度の概算です。
+</p>
+</details>
+
+</main>
+
+<script>
+
+const $=id=>document.getElementById(id);
+const yen=n=>Math.round(n).toLocaleString('ja-JP')+'円';
+const put=(id,v)=>$(id).textContent=v;
+
+const labels=[
+['ガソリン代','日'],
+['高速代','日'],
+['駐車場代','日'],
+['道具代','月'],
+['作業服代','月'],
+['飲食代','日'],
+['携帯電話代','月'],
+['家賃','月'],
+['車両費','月'],
+['保険料','月'],
+['光熱費','月']
+];
+
+const defaults={
+sales:25000,
+pay:17000,
+days:25,
+holiday:5,
+contract:100000,
+pct:20,
+target:10
+};
+
+const configs={
+sales:['1日に稼げる売上',10000,100000,1000,'円',true],
+pay:['個人事業主への日当',10000,50000,1000,'円',true],
+days:['通常月の出勤日数',15,28,1,'日'],
+holiday:['大型連休の追加休日',0,12,1,'日'],
+contract:['請負金額',10000,5000000,10000,'円',true],
+pct:['会社が差し引く割合',0,100,1,'%'],
+target:['会社に残したい利益率',0,50,1,'%']
+};
+
+let state={...defaults};
+let mode='day',rows=[],report='';
+
+function controls(parent,ids){
+
+$(parent).innerHTML=ids.map(id=>{
+const [label,min,max,step,unit,direct]=configs[id];
+
+return '<div class="row"><div><label for="'+id+'Range">'+label+'</label><div class="'+(direct?'big ':'medium ')+(id==='pay'?'orange':'green')+'" id="'+id+'Value"></div></div>'+(direct?'<input aria-label="'+label+'" id="'+id+'Input" type="number" inputmode="numeric" min="'+min+'" max="'+max+'" step="1" oninput="setValue(\''+id+'\',this.value,true)" onblur="sync(\''+id+'\')">':'')+'</div><input aria-label="'+label+'" id="'+id+'Range" type="range" min="'+min+'" max="'+max+'" step="'+step+'" oninput="setValue(\''+id+'\',this.value,false)"><div class="row muted"><span>'+min.toLocaleString()+unit+'</span><span>'+max.toLocaleString()+unit+'</span></div>';
+
+}).join('');
+}
+
+function sync(id,skip){
+
+const [label,min,max,step,u]=configs[id];
+const v=state[id];
+
+put(id+'Value',v.toLocaleString('ja-JP')+u);
+$(id+'Range').value=v;
+
+if($(id+'Input')&&!skip){
+$(id+'Input').value=v;
+}
+}
+
+function setValue(id,v,direct){
+
+const [,min,max]=configs[id];
+state[id]=Math.min(max,Math.max(min,Math.round(Number(v)||0)));
+
+sync(id,direct);
+render();
+
+}
+
+function expenses(id,count){
+
+$(id+'Expenses').innerHTML=labels.slice(0,count).map((x,i)=>
+'<div class="exp"><label for="'+id+i+'">'+x[0]+'</label><input type="number" min="0" inputmode="numeric" placeholder="0" id="'+id+i+'" oninput="expenseInput(this)"><small>円/'+x[1]+'</small></div>'
+).join('');
+
+}
+
+function expenseInput(el){
+
+if(el.value!==''){
+el.value=String(Math.max(0,Math.round(Number(el.value)||0)));
+if(el.value==='0')el.value='';
+}
+
+render();
+}
+
+const amount=id=>Math.max(0,Math.round(Number($(id).value)||0));
+
+function expenseTotal(values,d,m){
+
+return values.reduce((a,v,i)=>
+a+v*(labels[i][1]==='日'?d:m),0);
+
+}
+
+function calculate(st,co,pe){
+
+const {sales:s,pay:p,days:d,holiday:h}=st;
+
+const a=12*d-3*h;
+
+const cm=expenseTotal(co,d,1);
+const ca=expenseTotal(co,a,12);
+const pm=expenseTotal(pe,d,1);
+const pa=expenseTotal(pe,a,12);
+
+const tm=s*d*.1;
+const ta=s*a*.1;
+
+const profit=s*d-p*d-cm-tm;
+const annual=s*a-p*a-ca-ta;
+
+const income=Math.max(0,p*a-pa);
+
+const base=income<=4890000?1040000:
+income<=6550000?670000:620000;
+
+const t=Math.max(0,Math.floor((income-base)/1000)*1000);
+
+const r=t<1950000?[.05,0]:
+t<3300000?[.1,97500]:
+t<6950000?[.2,427500]:
+t<9000000?[.23,636000]:
+[.33,1536000];
+
+const it=Math.round(Math.max(0,t*r[0]-r[1])*1.021);
+
+const rt=income<=450000?0:
+Math.round(Math.max(0,(income-430000)*.1-2500)+5000);
+
+const bt=Math.round(Math.max(0,income-2900000)*.05);
+
+const taxes=it+rt+bt;
+
+return {
+a,cm,ca,pm,pa,tm,ta,profit,annual,
+it,rt,bt,taxes,net:p*a-pa-taxes
+};
+
+}
+
+function project(st,e){
+
+const c=st.contract;
+const pay=Math.round(c*(1-st.pct/100));
+const tax=c*.1;
+
+return {
+pay,tax,
+deduct:c-pay,
+profit:c-pay-tax-e,
+required:10+e/c*100+st.target
+};
+
+}
+
+function fillTable(id,data){
+
+$(id).innerHTML=data.map(([l,m,a])=>
+'<tr'+(l==='消費税準備金'?' class="red"':'')+'><td>'+l+'</td><td>'+yen(m)+'</td><td>'+yen(a)+'</td></tr>'
+).join('');
+
+}
+
+function sign(id,n){
+
+$(id).classList.toggle('negative',n<0);
+
+}
+
+function render(){
+
+const {sales:s,pay:p,days:d,holiday:h}=state;
+
+const co=labels.slice(0,6).map((_,i)=>amount('co'+i));
+
+const pe=labels.map((_,i)=>amount('pe'+i));
+
+const q=calculate(state,co,pe);
+
+const {a,cm,ca,pm,pa,tm,ta,profit,annual,it,rt,bt,taxes,net}=q;
+
+put('dayProfit',yen(profit/d));
+put('monthProfit',yen(profit));
+put('yearProfit',yen(annual));
+
+put('margin','利益率 '+(profit/(s*d)*100).toFixed(1)+'%'+(profit<0?' ・赤字':''));
+
+sign('companyResult',profit);
+
+$('yearProfit').style.color=annual<0?'#c62828':'#185c42';
+$('monthProfit').style.color=profit<0?'#c62828':'#185c42';
+
+put('taxDay','1日 '+yen(s*.1));
+put('taxMonth','月 '+yen(tm));
+put('taxYear','年間 '+yen(ta));
+
+const company=[
+['売上',s*d,s*a],
+['外注費',p*d,p*a],
+['会社経費',cm,ca],
+['消費税準備金',tm,ta],
+['支出・準備金合計',p*d+cm+tm,p*a+ca+ta]
+];
+
+const personal=[
+['本人負担経費',pa/12,pa],
+['所得税等',it/12,it],
+['住民税等',rt/12,rt],
+['個人事業税',bt/12,bt],
+['税金合計',taxes/12,taxes]
+];
+
+fillTable('companyTable',company);
+fillTable('personalTable',personal);
+
+put('personalMonth',yen(p*d));
+put('personalYear',yen(p*a));
+
+put('netMonth',yen(net/12));
+put('netYear','月平均 ／ 年間 '+yen(net));
+
+sign('personalResult',net);
+
+put('coTotal',yen(cm)+'/月');
+put('peTotal',yen(pm)+'/月');
+
+put('coAnnual','年間経費 '+yen(ca));
+put('peAnnual','年間経費 '+yen(pa));
+
+put('calendarTotal','通常月 '+d+'日・年間 '+a+'日');
+
+$('calendar').innerHTML=Array.from({length:12},(_,i)=>{
+
+let m=i+1;
+let off=[1,5,8].includes(m);
+
+return '<div class="month '+(off?'off':'')+'"><b>'+m+'月</b><strong>'+(off?d-h:d)+'日</strong><small>'+({1:'正月',5:'GW',8:'お盆'}[m]||'通常')+'</small></div>';
+
+}).join('');
+
+const e=amount('projectExpense');
+const j=project(state,e);
+
+put('projectPay',yen(j.pay));
+put('projectProfit',yen(j.profit));
+
+sign('projectResult',j.profit);
+
+put('projectTax',yen(j.tax));
+put('projectDeduct',yen(j.deduct));
+
+put('required',j.required.toFixed(1)+'%');
+
+$('applyPct').disabled=Math.ceil(j.required)>100;
+
+if(mode==='day'){
+
+rows=[
+['個人事業主への外注費計算'],
+['項目','通常月（円）','年間（円）'],
+['1日売上',s],
+['個人日当',p],
+['出勤日数',d,a],
+...company.map(r=>[r[0],Math.round(r[1]),Math.round(r[2])]),
+['会社利益',Math.round(profit),Math.round(annual)],
+['個人売上',p*d,p*a],
+['個人支出・税金（以下月平均）'],
+...personal.map(r=>[r[0],Math.round(r[1]),Math.round(r[2])]),
+['個人残額',Math.round(net/12),Math.round(net)],
+['経費内訳','単位','入力額（円）'],
+...co.map((v,i)=>['会社 '+labels[i][0],labels[i][1],v]),
+...pe.map((v,i)=>['個人 '+labels[i][0],labels[i][1],v]),
+['消費税準備金は売上10%の想定。個人税金は概算。']
+];
+
+report=[
+'個人事業主への外注費計算',
+'1日売上：'+yen(s),
+'日当：'+yen(p),
+'勤務：月'+d+'日／年'+a+'日',
+'会社利益：'+yen(profit/d)+'／日、'+yen(profit)+'／月、'+yen(annual)+'／年',
+'消費税準備金：'+yen(tm)+'／月、'+yen(ta)+'／年',
+'会社経費：'+yen(cm)+'／月',
+'個人売上：'+yen(p*d)+'／通常月、'+yen(p*a)+'／年',
+'個人経費：'+yen(pm)+'／通常月',
+'所得税等：'+yen(it)+'／年',
+'住民税等：'+yen(rt)+'／年',
+'個人事業税：'+yen(bt)+'／年',
+'個人残額：'+yen(net/12)+'／月平均',
+'※個人税金は概算、保険・年金等は未反映'
+].join('\n');
+
+}else{
+
+rows=[
+['外注費計算（％）'],
+['請負金額',state.contract],
+['差引率（%）',state.pct],
+['外注支払額',j.pay],
+['会社差引額',j.deduct],
+['会社経費',e],
+['消費税準備金',j.tax],
+['会社利益',j.profit]
+];
+
+report=rows.map(r=>r.join('：')).join('\n');
+
+}
+
+try{
+
+localStorage.setItem('outsourcing-v1',
+
+JSON.stringify({state,co,pe,e,mode}));
+
+}catch(_){}
+
+}
+
+function switchMode(m){
+
+mode=m;
+
+$('dayPanel').hidden=m!=='day';
+$('pctPanel').hidden=m!=='pct';
+
+$('tabDay').classList.toggle('active',m==='day');
+$('tabPct').classList.toggle('active',m==='pct');
+
+render();
+
+}
+
+function applyPercent(){
+
+let j=project(state,amount('projectExpense'));
+
+if(Math.ceil(j.required)<=100){
+
+setValue('pct',Math.ceil(j.required),false);
+
+}
+
+}
+
+function shareLine(){
+
+location.href='https://line.me/R/share?text='+encodeURIComponent(report);
+
+}
+
+function saveCSV(){
+
+const csv='\uFEFF'+rows.map(r=>
+
+r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')
+
+).join('\r\n');
+
+const url=URL.createObjectURL(
+
+new Blob([csv],{type:'text/csv;charset=utf-8'})
+
+);
+
+const a=document.createElement('a');
+
+a.href=url;
+
+a.download='外注費計算_'+new Date().toISOString().slice(0,10)+'.csv';
+
+document.body.appendChild(a);
+
+a.click();
+
+a.remove();
+
+setTimeout(()=>URL.revokeObjectURL(url),3000);
+
+}
+
+async function copyReport(){
+
+try{
+
+await navigator.clipboard.writeText(report);
+
+put('status','コピーしました');
+
+}catch(_){
+
+prompt('以下をコピーしてください',report);
+
+}
+
+}
+
+function resetAll(){
+
+if(!confirm('入力内容を初期設定に戻しますか？'))return;
+
+state={...defaults};
+
+Object.keys(configs).forEach(id=>sync(id));
+
+labels.forEach((_,i)=>{
+
+if($('co'+i))$('co'+i).value='';
+
+$('pe'+i).value='';
+
+});
+
+$('projectExpense').value='';
+
+switchMode('day');
+
+}
+
+controls('dailyControls',['sales','pay']);
+
+controls('calendarControls',['days','holiday']);
+
+controls('projectControls',['contract','pct']);
+
+controls('targetControl',['target']);
+
+expenses('co',6);
+
+expenses('pe',11);
+
+$('presets').innerHTML=[10,15,20,25,30].map(n=>
+
+'<button onclick="setValue(\'pct\','+n+',false)">'+n+'%</button>'
+
+).join('');
+
+try{
+
+const saved=JSON.parse(localStorage.getItem('outsourcing-v1')||'null');
+
+if(saved){
+
+for(const id of Object.keys(configs)){
+
+const [,min,max]=configs[id];
+
+if(Number.isFinite(saved.state?.[id]))
+
+state[id]=Math.min(max,Math.max(min,saved.state[id]));
+
+}
+
+saved.co?.forEach((v,i)=>{
+
+if($('co'+i))$('co'+i).value=v||'';
+
+});
+
+saved.pe?.forEach((v,i)=>{
+
+if($('pe'+i))$('pe'+i).value=v||'';
+
+});
+
+$('projectExpense').value=saved.e||'';
+
+mode=saved.mode==='pct'?'pct':'day';
+
+}
+
+}catch(_){}
+
+Object.keys(configs).forEach(id=>sync(id));
+
+switchMode(mode);
+
+</script>
+
+</body>
+</html>
